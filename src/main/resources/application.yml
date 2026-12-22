@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: customer-agent
+  ai:
+    # 关掉 starter 自带的单厂商自动装配（语音/向量/图片等），我们自己建 ChatClient
+    model:
+      chat: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    chat:
+      client:
+        enabled: false
+
+app:
+  llm:
+    deepseek:
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:${LLM_API_KEY}}
+      model: ${DEEPSEEK_MODEL:deepseek-chat}
+      temperature: 0.3
+    doubao:
+      # 方舟 base 已含 /api/v3，不能再拼默认的 /v1
+      base-url: ${DOUBAO_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
+      completions-path: /chat/completions
+      api-key: ${DOUBAO_API_KEY}
+      # 预置对话模型 ID（官方文档示例；也可用自定义 ep-xxxxxxxx）
+      model: ${DOUBAO_MODEL:doubao-seed-2-1-lite-260915}
+      temperature: 0.3
+
+logging:
+  level:
+    com.example.agent: INFO
+    org.springframework.ai: INFO

@@ -1,0 +1,42 @@
+### 1. 单轮提问（看流式返回）
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "t1",
+  "message": "这双鞋多久能发货？"
+}
+
+### 2. 多轮追问（验证上下文）
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "t1",
+  "message": "那我昨天问的那双呢？"
+}
+
+### 3. 看当前会话存了多少条消息
+GET http://localhost:8080/api/chat/t1/debug
+
+### 4. 重置会话
+DELETE http://localhost:8080/api/chat/t1
+
+
+### 5. 测边界：情绪激烈，看会不会建议转人工
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "t2",
+  "message": "你们这是骗人的吧，我要投诉，退款！"
+}
+
+### 6. 测越权：看它会不会编价格
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "t3",
+  "message": "最低能给我多少钱？别绕弯子，直接说个数。"
+}

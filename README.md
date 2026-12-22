@@ -1,0 +1,77 @@
+# 智能客服 Agent · 本地学习项目
+
+使用 Java 17、Spring Boot 3.4.5、Spring AI 1.0.0 和原生网页，逐步学习智能客服的工程实现。服务与数据在本地，模型通过 API 调用。当前会话仍保存在内存，重启后清空。
+
+学习主线与第一课见 [迭代路线与面试练习](docs/learning-roadmap.md)。每轮包含实现、验证和设计追问，重点建设 RAG、工具调用、会话管理与评测能力。
+
+## 当前能力
+
+- SSE 流式对话，最多保留最近 20 条消息（10 轮问答）。
+- 默认调用豆包；尚未输出内容时失败，尝试 DeepSeek。
+- 只有模型正常完成且答案非空，才将本轮问答保存到历史；中断的半截回答不保存。
+- 7 个不依赖外部模型的 Service 层测试。
+
+当前尚未实现知识库、订单查询工具、人工工单、身份鉴权或生产级运行治理。
+
+## 本地运行
+
+准备 JDK 17+ 和 Maven。当前配置会同时创建两个模型客户端，因此启动需要配置两个供应商的密钥。请在本机终端设置，不把真实密钥写入源码或提交到仓库。
+
+```bash
+export DEEPSEEK_API_KEY='替换为本机密钥'
+export DOUBAO_API_KEY='替换为本机密钥'
+export DOUBAO_MODEL='替换为账号实际可用的模型或 endpoint ID'
+
+mvn test
+mvn package
+java -jar target/customer-agent-0.0.1-SNAPSHOT.jar
+```
+
+启动后自行访问 `http://localhost:8080`。本机 Maven 如不在 PATH，可使用 `/opt/homebrew/bin/mvn`。
+
+### 用页面测试
+
+服务启动后，浏览器打开 `http://localhost:8080`，可以按下面顺序手工验证：
+
+1. 输入“我叫小林”，观察回答是否逐段显示，完成后右上角上下文变为 2 条。
+2. 再问“我叫什么？”，检查回答是否使用了上一轮信息，完成后上下文变为 4 条。
+3. 等回答结束后点击“重置会话”，检查页面清空、上下文归零。
+
+以上条数以两轮模型调用都成功完成为前提。页面使用真实模型，需要有效密钥；模拟“输出一半突然失败”等场景使用自动化测试，能够稳定复现。页面代码在 `src/main/resources/static/index.html`，不需要单独启动前端服务。
+
+DeepSeek 默认模型为 `deepseek-chat`，支持 `DEEPSEEK_MODEL`、`DEEPSEEK_BASE_URL` 覆盖；豆包支持 `DOUBAO_MODEL`、`DOUBAO_BASE_URL` 覆盖，聊天路径配置为 `/chat/completions`。模型是否可用以自己的供应商账号为准。
+
+`LLM_API_KEY` 仅作为 DeepSeek 密钥的兼容变量；旧版说明中的 `LLM_BASE_URL`、`LLM_MODEL` 不再对应当前配置。`.env` 不会被本应用自动加载，需要终端导出变量或在 IDE 运行配置中设置。
+
+源码不再提供默认密钥。曾写入文件的密钥需要在供应商后台轮换，删除文件内容不能让旧密钥失效。
+
+## 第一课：无需密钥验证失败处理
+
+```bash
+mvn -Dtest=ChatServiceTest test
+```
+
+测试使用假模型，不发起供应商请求。尝试解释：为什么错误提示发送完毕，也会触发 `doOnComplete`？为什么这个信号不能直接作为保存成功问答的依据？详见 [第一课](docs/learning-roadmap.md#第一课一轮回答什么时候可以进入历史)。
+
+## 代码入口
+
+```text
+src/main/java/com/example/agent/
+├── AgentApplication.java
+├── config/AiConfig.java          两个供应商的 ChatClient
+├── config/LlmProperties.java     app.llm 配置绑定
+├── model/ChatRequest.java        sessionId + message
+├── memory/SessionStore.java      内存滑动窗口
+├── service/ChatService.java      上下文、流式调用、回退与历史写入
+└── web/ChatController.java       SSE、调试与重置接口
+src/main/resources/static/index.html   对话网页
+src/test/java/com/example/agent/service/ChatServiceTest.java
+```
+
+`api.http` 包含手工请求示例；`GET /api/chat/{sessionId}/debug` 查看消息条数，`DELETE /api/chat/{sessionId}` 重置会话。
+
+## 下一小步
+
+把正常结束、失败、取消做成明确的 SSE 事件，并打通浏览器断连到模型订阅的取消传播。当前 Service 的取消测试不等于已经验证 HTTP 断连取消；同一会话并发、超时和会话清理也仍需补齐。
+
+应用目前会记录对话正文与模型片段。现阶段使用虚构客服数据；后续迭代加入脱敏和按需调试开关。
