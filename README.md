@@ -15,13 +15,16 @@
 
 ## 本地运行
 
-准备 JDK 17+ 和 Maven。当前配置会同时创建两个模型客户端，因此启动需要配置两个供应商的密钥。请在本机终端设置，不把真实密钥写入源码或提交到仓库。
+准备 JDK 17+ 和 Maven。应用自动读取启动工作目录下的 `.env.properties`。在项目根目录创建此文件，填入以下两项。该文件由 Git 忽略，系统环境变量优先。
+
+```properties
+DEEPSEEK_API_KEY=你的DeepSeek密钥
+DOUBAO_API_KEY=你的豆包密钥
+```
+
+如需指定豆包模型，在同一文件添加 `DOUBAO_MODEL`。修改后重启。
 
 ```bash
-export DEEPSEEK_API_KEY='替换为本机密钥'
-export DOUBAO_API_KEY='替换为本机密钥'
-export DOUBAO_MODEL='替换为账号实际可用的模型或 endpoint ID'
-
 mvn test
 mvn package
 java -jar target/customer-agent-0.0.1-SNAPSHOT.jar
@@ -47,7 +50,7 @@ DeepSeek 默认模型为 `deepseek-chat`，支持 `DEEPSEEK_MODEL`、`DEEPSEEK_B
 
 ### 在 IDEA 中启动
 
-在 **Run → Edit Configurations → 当前应用 → Environment variables** 中分别设置 `DEEPSEEK_API_KEY`、`DOUBAO_API_KEY` 和账号实际可用的 `DOUBAO_MODEL`，然后重新启动应用。密钥只填在本机运行配置中。
+将 Working directory 设为项目根目录即可加载本地配置。也可以在 **Run → Edit Configurations → 当前应用 → Environment variables** 中分别设置 `DEEPSEEK_API_KEY`、`DOUBAO_API_KEY` 和账号实际可用的 `DOUBAO_MODEL`，然后重新启动应用。
 
 终端执行 `export` 不会自动更新已运行的 IDEA 的环境；启动应用的进程必须能读取这些变量。
 
