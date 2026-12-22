@@ -45,6 +45,22 @@ DeepSeek 默认模型为 `deepseek-chat`，支持 `DEEPSEEK_MODEL`、`DEEPSEEK_B
 
 源码不再提供默认密钥。曾写入文件的密钥需要在供应商后台轮换，删除文件内容不能让旧密钥失效。
 
+### 在 IDEA 中启动
+
+在 **Run → Edit Configurations → 当前应用 → Environment variables** 中分别设置 `DEEPSEEK_API_KEY`、`DOUBAO_API_KEY` 和账号实际可用的 `DOUBAO_MODEL`，然后重新启动应用。密钥只填在本机运行配置中。
+
+终端执行 `export` 不会自动更新已运行的 IDEA 的环境；启动应用的进程必须能读取这些变量。
+
+密钥为空或仍是 `${...}` 占位符时，应用现在会在启动阶段明确报出缺少哪个变量，不会继续向供应商发送无效配置。这个检查只验证配置存在；密钥真实有效性由供应商判断。如果日志出现 `httpStatus=401`，说明供应商未接受当前认证信息，需要检查对应账号的密钥，并在修改后重启。
+
+### 本地日志
+
+日志同时输出到控制台和 `logs/customer-agent.log`，包含异常堆栈。相对路径以启动工作目录为准；IDEA 的 Run Configuration 中将 Working directory 设为项目根目录。
+
+修改配置后，需要重新启动服务，再复现聊天错误，新的日志才会写入文件；此前仅在 IDEA 控制台中的历史输出不会补写。
+
+单个日志文件达到 10MB 后滚动归档，归档最多保留 7 天、总量上限 100MB。`logs/`（包括压缩归档）已被 Git 忽略。可通过环境变量 `CUSTOMER_AGENT_LOG_FILE` 指定其他日志路径；如指定项目内其他目录，需要自行加入忽略规则。
+
 ## 第一课：无需密钥验证失败处理
 
 ```bash

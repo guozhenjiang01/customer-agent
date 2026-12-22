@@ -15,15 +15,21 @@ public class AiConfig {
 
     @Bean
     ChatClient deepseekChatClient(LlmProperties props) {
-        return build(props.getDeepseek());
+        return build(props.getDeepseek(), "DEEPSEEK_API_KEY（兼容 LLM_API_KEY）");
     }
 
     @Bean
     ChatClient doubaoChatClient(LlmProperties props) {
-        return build(props.getDoubao());
+        return build(props.getDoubao(), "DOUBAO_API_KEY");
     }
 
-    private static ChatClient build(LlmProperties.Provider p) {
+    private static ChatClient build(LlmProperties.Provider p, String keyVariable) {
+        // 缺少环境变量时在启动阶段报错，避免把未解析的占位符当作密钥发给供应商。
+        if (!StringUtils.hasText(p.getApiKey()) || p.getApiKey().contains("${")) {
+            throw new IllegalArgumentException(
+                    "模型 API Key 未配置：请在启动环境设置 " + keyVariable + "，然后重启服务。");
+        }
+
         var apiBuilder = OpenAiApi.builder()
                 .baseUrl(p.getBaseUrl())
                 .apiKey(p.getApiKey());

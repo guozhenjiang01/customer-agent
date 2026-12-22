@@ -22,19 +22,27 @@ app:
   llm:
     deepseek:
       base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
-      api-key: ${DEEPSEEK_API_KEY:${LLM_API_KEY}}
+      api-key: ${DEEPSEEK_API_KEY:${LLM_API_KEY:}}
       model: ${DEEPSEEK_MODEL:deepseek-chat}
       temperature: 0.3
     doubao:
       # 方舟 base 已含 /api/v3，不能再拼默认的 /v1
       base-url: ${DOUBAO_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
       completions-path: /chat/completions
-      api-key: ${DOUBAO_API_KEY}
+      api-key: ${DOUBAO_API_KEY:}
       # 预置对话模型 ID（官方文档示例；也可用自定义 ep-xxxxxxxx）
       model: ${DOUBAO_MODEL:doubao-seed-2-1-lite-260915}
       temperature: 0.3
 
 logging:
+  file:
+    # 相对于启动工作目录；IDEA 的 Working directory 设为项目根目录。
+    name: ${CUSTOMER_AGENT_LOG_FILE:logs/customer-agent.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 100MB
   level:
     com.example.agent: INFO
     org.springframework.ai: INFO
